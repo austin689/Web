@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>眠眠國 · 星星簽到</title>
+<style>
+  :root{
+    --bg:#fff8fb;
+    --card:#ffffff;
+    --ink:#333;
+    --soft:#8b8be6;
+    --accent:#ff92b5;
+    --good:#2fbf71;
+    --warn:#ffb650;
+    --bad:#ef6363;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family: ui-rounded, "SF Pro Rounded", "Noto Sans TC", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px;}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+  .logo{font-size:28px}
+  .tag{font-size:12px;background:linear-gradient(90deg,var(--soft),var(--accent));color:#fff;padding:4px 10px;border-radius:999px}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.06);padding:16px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:800px){.grid{grid-template-columns: 1.2fr .8fr}}
+  h1{font-size:22px;margin:6px 0 0}
+  h2{font-size:18px;margin:0 0 10px}
+  .clock{font-variant-numeric:tabular-nums;font-size:40px;font-weight:700;letter-spacing:.5px}
+  .hint{font-size:13px;color:#666}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+  .btn-wake{background:var(--good);color:#fff}
+  .btn-sleep{background:var(--accent);color:#fff}
+  .btn-wake:disabled,.btn-sleep:disabled{filter:grayscale(.4);opacity:.6;cursor:not-allowed}
+  .pill{border-radius:999px;background:#f2f2ff;color:#4b4ba8;padding:6px 10px;font-weight:600;font-size:12px}
+  .starline{display:flex;gap:6px;flex-wrap:wrap}
+  .star{width:28px;height:28px;position:relative;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
+  .star svg{width:100%;height:100%}
+  .half.top{clip-path:polygon(0 0,100% 0,100% 50%,0 50%)}
+  .half.bottom{clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
+  .ok{color:var(--good);font-weight:700}
+  .bad{color:var(--bad);font-weight:700}
+  .progress{height:10px;background:#f3f3f3;border-radius:999px;overflow:hidden}
+  .bar{height:100%;background:linear-gradient(90deg,var(--soft),var(--accent));width:0%}
+  .story{border-left:6px solid #ffd7e6;padding-left:12px}
+  .muted{color:#777}
+  .badge{font-size:12px;background:#f9f0ff;color:#6d38a8;padding:4px 8px;border-radius:8px;font-weight:700}
+  .small{font-size:12px}
+  .confetti{animation:pop .6s ease-out}
+  @keyframes pop{from{transform:scale(.96);opacity:.2} to{transform:scale(1);opacity:1}}
+  .footinfo{font-size:12px;color:#666;text-align:center;margin-top:18px}
+  .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;background:#f3f3f7;border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">🌙✨</div>
+      <div>
+        <h1>眠眠國 · 星星簽到</h1>
+        <div class="tag">上半星（起床）＋ 下半星（睡覺） → 合成全星 → 解鎖劇情</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="clock" id="clock">--:--:--</div>
+            <div class="hint">時區：台北（Asia/Taipei） · 目標：<b>22:30 就寢</b>、<b>7:00 起床</b>（±15 分） · 每集滿上下半星即解鎖下一段劇情（共 14 段）。</div>
+          </div>
+          <div>
+            <span class="pill" id="today-pill">今日：--</span>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn-wake" id="btnWake">☀️ 起床打卡</button>
+          <button class="btn-sleep" id="btnSleep">🌙 睡覺打卡</button>
+          <span class="badge" id="amuletBadge" title="可抵一次失敗不中斷">🧿 護符 x <span id="amuletCount">0</span></span>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div class="small">起床視窗：<b>06:45–07:15</b>；睡覺：<b>22:30</b>（當分鐘）。</div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>本週星星</h2>
+        <div class="starline" id="starLine"></div>
+        <div class="progress" style="margin-top:10px">
+          <div class="bar" id="bar"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div class="small">全星：<b id="fullCount">0</b> / 14</div>
+          <div class="small">今日上半：<span id="amStatus">—</span> · 今日下半：<span id="pmStatus">—</span></div>
+        </div>
+        <div class="footinfo">連續 3 天成功可得 🧿護符 1 個</div>
+      </aside>
+    </div>
+
+    <section class="card">
+      <h2>解鎖的劇情</h2>
+      <div id="stories"></div>
+      <div id="noStory" class="muted small">尚未解鎖劇情。集滿第一顆全星就開始囉！</div>
+    </section>
+
+    <section class="card">
+      <h2>說明 / 重設</h2>
+      <p class="small">• 網站僅用瀏覽器 <b>localStorage</b> 記錄，換裝置或清除瀏覽資料就會重置。<br/>
+      • 若你旅行跨時區，規則仍以 <b>台北時區</b> 計算（內建轉換）。<br/>
+      • 如需回到初始狀態，可按下 <span class="kbd">清空資料</span>。</p>
+      <div class="row">
+        <button id="btnReset" style="background:#eee;color:#333">清空資料</button>
+      </div>
+    </section>
+
+    <div class="footinfo">© 眠眠國 · 做個準時睡醒的小英雄 🐰</div>
+  </div>
+
+<script>
+/* ---------- 可調設定 ---------- */
+const SETTINGS = {
+  tz: 'Asia/Taipei',
+  wakeStart: {h:6, m:45},
+  wakeEnd:   {h:7, m:15},
+  sleepExact:{h:22, m:30}, // 必須在這一分鐘按
+  totalStories: 14
+};
+/* -------------------------------- */
+
+const $ = sel => document.querySelector(sel);
+const stateKey = 'sleepStarsV1';
+
+const initState = ()=>({
+  days:{},              // yyyy-mm-dd : {am:true/false, pm:true/false, fullGranted:true/false}
+  fullStars:0,
+  unlocked:0,           // 已解鎖的故事數
+  streak:0,             // 連續成功天數（當日 am+pm 全拿到才算）
+  amulets:0             // 護符數
+});
+
+function load(){
+  try{
+    return JSON.parse(localStorage.getItem(stateKey)) || initState();
+  }catch(e){ return initState(); }
+}
+
+function save(){
+  localStorage.setItem(stateKey, JSON.stringify(State));
+}
+
+function nowPartsTZ(){
+  const fmt = new Intl.DateTimeFormat('zh-TW', { timeZone: SETTINGS.tz,
+    year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
+  });
+  const parts = fmt.formatToParts(new Date());
+  const obj = {};
+  for(const p of parts){ obj[p.type]=p.value; }
+  return {
+    y: +obj.year, m:+obj.month, d:+obj.day,
+    hh:+obj.hour, mm:+obj.minute, ss:+obj.second
+  };
+}
+
+function dayKeyFrom(parts){
+  const pad = n=> String(n).padStart(2,'0');
+  return `${parts.y}-${pad(parts.m)}-${pad(parts.d)}`;
+}
+
+function mins(h,m){ return h*60+m; }
+
+function inWakeWindow(parts){
+  const t = mins(parts.hh, parts.mm);
+  return t >= mins(SETTINGS.wakeStart.h, SETTINGS.wakeStart.m) &&
+         t <= mins(SETTINGS.wakeEnd.h,   SETTINGS.wakeEnd.m);
+}
+
+function isSleepMinute(parts){
+  return parts.hh === SETTINGS.sleepExact.h && parts.mm === SETTINGS.sleepExact.m;
+}
+
+function ensureDay(rec){
+  if(!State.days[rec]) State.days[rec] = {am:false, pm:false, fullGranted:false};
+}
+
+function updateUI(){
+  const p = nowPartsTZ();
+  const dkey = dayKeyFrom(p);
+  ensureDay(dkey);
+  $('#clock').textContent = `${String(p.hh).padStart(2,'0')}:${String(p.mm).padStart(2,'0')}:${String(p.ss).padStart(2,'0')}`;
+  $('#today-pill').textContent = `今日：${dkey}（台北）`;
+
+  // 按鈕可用性提示
+  $('#btnWake').disabled = !inWakeWindow(p) || State.days[dkey].am;
+  $('#btnSleep').disabled = !isSleepMinute(p) || State.days[dkey].pm;
+
+  $('#amStatus').innerHTML = State.days[dkey].am ? '<span class="ok">✔</span>' : '<span class="muted">—</span>';
+  $('#pmStatus').innerHTML = State.days[dkey].pm ? '<span class="ok">✔</span>' : '<span class="muted">—</span>';
+
+  $('#amuletCount').textContent = State.amulets;
+
+  // 畫 14 格星星進度
+  const line = $('#starLine');
+  line.innerHTML = '';
+  for(let i=0;i<SETTINGS.totalStories;i++){
+    const filled = i < State.fullStars;
+    const el = document.createElement('div');
+    el.className='star';
+    el.innerHTML = starSVG(filled ? 1 : 0);
+    line.appendChild(el);
+  }
+  const pct = Math.min(100, State.fullStars/SETTINGS.totalStories*100);
+  $('#bar').style.width = pct+'%';
+  $('#fullCount').textContent = State.fullStars;
+
+  // 故事區
+  renderStories();
+}
+
+function starSVG(full){
+  // full: 0=empty outline, 1=filled
+  const fill = full ? 'url(#grad)' : 'none';
+  const stroke = full ? 'none' : '#e1e1f4';
+  return `
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="grad" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0%" stop-color="#8b8be6"/><stop offset="100%" stop-color="#ff92b5"/>
+      </linearGradient>
+    </defs>
+    <path d="M50 6 L61 36 L94 38 L68 57 L77 89 L50 71 L23 89 L32 57 L6 38 L39 36 Z"
+      fill="${fill}" stroke="${stroke}" stroke-width="6" />
+  </svg>`;
+}
+
+function halfStarToast(which){
+  const msg = which==='am' ? '取得上半星 ✨' : '取得下半星 ✨';
+  toast(msg);
+}
+
+function toast(text){
+  const t = document.createElement('div');
+  t.textContent = text;
+  Object.assign(t.style,{
+    position:'fixed', left:'50%', bottom:'24px', transform:'translateX(-50%)',
+    background:'#222', color:'#fff', padding:'10px 14px', borderRadius:'10px',
+    boxShadow:'0 8px 24px rgba(0,0,0,.18)', zIndex:9999, fontWeight:'700'
+  });
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; }, 1400);
+  setTimeout(()=> t.remove(), 1900);
+}
+
+function grantFull(dkey){
+  if(State.days[dkey].fullGranted) return;
+  if(State.days[dkey].am && State.days[dkey].pm){
+    State.days[dkey].fullGranted = true;
+    State.fullStars += 1;
+    unlockNextStory(); // 解鎖
+    confetti();
+  }
+}
+
+function confetti(){
+  document.body.classList.add('confetti');
+  setTimeout(()=>document.body.classList.remove('confetti'), 650);
+}
+
+function unlockNextStory(){
+  if(State.unlocked < SETTINGS.totalStories){
+    State.unlocked += 1;
+    // 若當天 am+pm 都完成，計入連續日
+    State.streak += 1;
+    if(State.streak>0 && State.streak % 3 === 0){
+      State.amulets += 1; // 每 3 天送 1 護符
+      toast('🎁 獲得護符 x1（可抵一次失敗）');
+    }
+    save(); updateUI();
+    setTimeout(()=> toast('📖 解鎖一段劇情！'), 300);
+  }
+}
+
+function markWake(){
+  const p = nowPartsTZ();
+  const dkey = dayKeyFrom(p);
+  ensureDay(dkey);
+
+  if(State.days[dkey].am){ toast('今天的上半星已拿過'); return; }
+
+  if(inWakeWindow(p)){
+    State.days[dkey].am = true;
+    halfStarToast('am');
+  }else{
+    // 失敗：若有護符，自動消耗以保連續不中斷（但不給半星）
+    if(State.amulets>0){
+      State.amulets -= 1;
+      toast('🧿 使用護符：不中斷，但未取得上半星');
+    }else{
+      State.streak = 0; // 斷
+      toast('起床時間不在視窗內');
+    }
+  }
+
+  save(); grantFull(dkey); updateUI();
+}
+
+function markSleep(){
+  const p = nowPartsTZ();
+  const dkey = dayKeyFrom(p);
+  ensureDay(dkey);
+
+  if(State.days[dkey].pm){ toast('今天的下半星已拿過'); return; }
+
+  if(isSleepMinute(p)){
+    State.days[dkey].pm = true;
+    halfStarToast('pm');
+  }else{
+    if(State.amulets>0){
+      State.amulets -= 1;
+      toast('🧿 使用護符：不中斷，但未取得下半星');
+    }else{
+      State.streak = 0;
+      toast('現在不是 22:30（當分鐘）');
+    }
+  }
+
+  save(); grantFull(dkey); updateUI();
+}
+
+function renderStories(){
+  const box = $('#stories');
+  const none = $('#noStory');
+  box.innerHTML = '';
+  if(State.unlocked === 0){ none.style.display='block'; return; }
+  none.style.display='none';
+
+  for(let i=0;i<State.unlocked;i++){
+    const s = STORIES[i];
+    const item = document.createElement('div');
+    item.className = 'story card';
+    item.innerHTML = `<div class="small muted">第 ${i+1} 夜</div><div style="margin-top:4px">${escapeHTML(s)}</div>`;
+    box.appendChild(item);
+  }
+}
+
+function escapeHTML(s){
+  return s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function clearAll(){
+  if(confirm('確定清空所有資料？（無法復原）')){
+    localStorage.removeItem(stateKey);
+    State = initState();
+    save(); updateUI();
+  }
+}
+
+/* 14 段預寫劇情（可自行更改文字內容） */
+const STORIES = [
+  "你準時醒來，晨光像溫柔的牛奶。瞌睡兔「小盹」抱著星砂袋對你眨眼：『守護者，今天的星星會更亮一點。』",
+  "星光草原上，三顆暗淡的小星跌進草叢。你把它們捧起，小盹把星砂灑上去，星星抖了抖，重新閃爍。",
+  "你們兌換出第一盞「夢燈」，燈火在白天也不會熄滅。小盹說：『它能照見你真正需要的休息。』",
+  "一隻星瞳貓從樹影間伸懶腰。牠輕聲說：『我會在你想滑手機時喵一聲。』你差點笑出來。",
+  "抵達星之湖，湖面映出昨夜的睡眠深處。你看見自己沉入柔軟雲層，又被黎明輕輕托起。",
+  "黑霧集結，熬夜怪的輪廓浮現。夢燈發出低鳴，小盹把你往後拉：『先別逞強，節奏是我們的劍。』",
+  "你學會「呼吸敲擊術」：四拍慢吸、七拍停留、八拍吐氣。熬夜怪退了三步，像怕極了規律。",
+  "睡前，你把煩惱寫進小紙船，放進星之湖。紙船被湖光吞沒，換出一枚溫熱的星核。",
+  "星核嵌進夢燈，火焰變成柔軟的藍。星瞳貓說：『你的專注值上升 1。』你問牠怎麼量的，牠打了個呵欠。",
+  "你們進入「低語樹林」。每棵樹上都掛著一個昨日的你。牠們輕輕說：『謝謝你沒有再拖延。』",
+  "熬夜怪再次現身，帶著雜訊與通知聲。你把手機倒扣，深呼吸三次，夢燈一道直線——它被逼到樹根下。",
+  "一場小慶典在草坡上展開。眠眠國的孩子把你抬高，你從空中看見自己的枕頭像一朵雲。",
+  "遠方傳來號角。黑霧最後一次翻湧。你舉起夢燈，心跳和秒針對齊——規律敲碎了黑霧的邊界。",
+  "晨光落下時，你聽見眾人的耳語：『守護者回來了。』小盹把星砂袋交到你手上：『我們的天空，會一直亮下去。』"
+];
+
+/* ---------- 事件綁定 & 迴圈 ---------- */
+let State = load();
+
+$('#btnWake').addEventListener('click', markWake);
+$('#btnSleep').addEventListener('click', markSleep);
+$('#btnReset').addEventListener('click', clearAll);
+
+function tick(){
+  updateUI();
+  requestAnimationFrame(()=> setTimeout(tick, 500)); // 0.5 秒刷新一次 UI
+}
+tick();
+</script>
+</body>
+</html>
